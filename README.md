@@ -32,11 +32,16 @@ are used here only to say what the receiver fits. Auracast is a trademark of the
 
 ## What fits
 
-| Subwoofer | State |
-|---|---|
-| KEF KC62 | Developed and listened to on this sub. |
-| KEF KF92, KC92, Kube MIE | The same port and mount according to KEF's drawings and its KW1 list. Not tried. |
-| KEF Kube 8b / 10b / 12b | Not supported: the panel is different, the case does not fit. |
+KEF fastens its own receiver to its subs in two ways, and the board and case have the holes for both.
+
+| Subwoofer | How the receiver is held | State |
+|---|---|---|
+| KEF KC62 | **Two screws** (M3, 21.7 mm apart) into a raised mount around the port | Developed and listened to on this sub. |
+| KEF KF92, KC92 | **Two screws**, the same pattern, per KEF's drawings | Not tried. Clears the knobs below the port on paper. |
+| KEF Kube MIE | **Two screws**, the same pattern, on what looks like a flat panel: print the two spacer rings in [`case/c14/`](case/c14) and use longer M3 screws | Not tried. |
+| KEF Kube 8b / 10b / 12b | **One corner screw**: take out the amp panel's top corner screw beside the port and put a longer screw of the same kind through the receiver's third hole into that hole (KEF's kit has an M4 x 42 tapping screw for its thicker receiver; this one needs a shorter one, and a 2.5 mm spacer under the hole) | Not tried. Hole position scaled from KEF's drawings. |
+
+Whether the subs other than the KC62 use the same pins on the port has not been checked on a sub.
 
 Sources it has played: the Auracast broadcast of an LG OLED C5 TV (at both of its quality settings, open and with
 a password) and a Qualcomm-based Auracast transmitter. Any LE Audio broadcast with LC3 audio should work.
@@ -45,7 +50,8 @@ iPhones cannot broadcast Auracast; a transmitter on the source does.
 ## Settings from a phone
 
 Out of the box none are needed. For the rest, connect with a generic Bluetooth LE app such as nRF Connect
-(the dongle shows up as **AuracastSub**) and open the service `5ab70001-6c1e-4f0a-9d53-a17c5e2b90d4`:
+(the dongle shows up as **AuracastSub**) and open the service `5ab70001-6c1e-4f0a-9d53-a17c5e2b90d4`.
+**Step by step: [docs/settings-nrf-connect.md](docs/settings-nrf-connect.md).** In short:
 
 | Characteristic | Use |
 |---|---|
