@@ -1,0 +1,21 @@
+/* Zephyr's open-source Bluetooth controller in place of Nordic's SoftDevice Controller, as Zephyr's
+ * bap_broadcast_sink sample uses on the nRF52840. */
+/ {
+	chosen {
+		zephyr,bt-hci = &bt_hci_controller;
+	};
+};
+
+&bt_hci_sdc {
+	status = "disabled";
+};
+
+&bt_hci_controller {
+	status = "okay";
+};
+
+/* the BASE printout comes in one burst of about 1 KB: the default 1 KB USB serial buffer cut the
+ * BIGInfo line off on the first run (2026-11-26) */
+&board_cdc_acm_uart {
+	tx-fifo-size = <8192>;
+};

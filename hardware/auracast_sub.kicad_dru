@@ -1,0 +1,25 @@
+(version 1)
+(rule "RF nets: B.Cu only (F.Cu)"
+  (layer "F.Cu")
+  (condition "A.hasNetclass('RF')")
+  (constraint disallow track via))
+(rule "RF nets: B.Cu only (In1.Cu)"
+  (layer "In1.Cu")
+  (condition "A.hasNetclass('RF')")
+  (constraint disallow track via))
+(rule "RF nets: B.Cu only (In2.Cu)"
+  (layer "In2.Cu")
+  (condition "A.hasNetclass('RF')")
+  (constraint disallow track via))
+(rule "Supply tracks keep their width away from pads"
+  (condition "A.Type == 'Track' && A.hasNetclass('Power') && !A.intersectsCourtyard('*')")
+  (constraint track_width (min 0.15mm)))
+(rule "No vias in or against SMD pads (thermal vias of exposed pads excepted)"
+  (condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && (B.existsOnLayer('F.Cu') || B.existsOnLayer('B.Cu')) && B.Fabrication_Property != 'Heatsink pad'")
+  (constraint physical_hole_clearance (min 0.1mm)))
+(rule "SMD GND pads: one spoke is enough (each has its own via or a track to one, gnd_vias.py / rf_tracks.py)"
+  (condition "A.Type == 'Pad' && A.Pad_Type == 'SMD' && A.NetName == 'GND'")
+  (constraint min_resolved_spokes 1))
+(rule "Through-hole GND pins: one spoke into a pour is enough (J1's GND pins sit among tracks)"
+  (condition "A.Pad_Type == 'Through-hole' && A.NetName == 'GND'")
+  (constraint min_resolved_spokes 1))

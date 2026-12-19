@@ -1,0 +1,28 @@
+/*
+ * AuracastSub rev A: what Nordic's audio app needs on top of the board definition
+ * (boards/auracastsub/auracastsub_reva).
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ */
+
+/ {
+	audioleds: audioleds {
+		compatible = "gpio-leds";
+		status = "okay";
+
+		/* Rev A has one LED (D1, P2.00). It shows "synced": on while the timing is locked.
+		 * The app's other status LEDs (connection, app running) are left unassigned; Nordic's
+		 * LED module logs a warning and carries on.
+		 */
+		led_sync_status: led_sync_status {
+			gpios = <&gpio2 0 GPIO_ACTIVE_HIGH>;
+			label = "Status LED";
+		};
+	};
+
+	/* Rev A has no buttons. The empty node keeps Nordic's button handler building, and
+	 * button_handler.c accepts zero buttons.
+	 */
+	buttons {
+		compatible = "gpio-keys";
+	};
+};

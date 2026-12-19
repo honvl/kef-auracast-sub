@@ -1,0 +1,14 @@
+identifier: auracastsub_reva/nrf54l15/cpuapp
+name: AuracastSub-rev-A-NRF54L15-Application
+type: mcu
+arch: arm
+toolchain:
+  - gnuarmemb
+  - zephyr
+sysbuild: true
+ram: 256
+flash: 1524
+supported:
+  - gpio
+  - pwm
+  - watchdog

@@ -1,0 +1,14 @@
+identifier: auracastsub_reva/nrf54l10/cpuapp
+name: AuracastSub-rev-A-NRF54L10-Application
+type: mcu
+arch: arm
+toolchain:
+  - gnuarmemb
+  - zephyr
+sysbuild: true
+ram: 192
+flash: 1012
+supported:
+  - gpio
+  - pwm
+  - watchdog

@@ -1,0 +1,13 @@
+#
+# Copyright (c) 2024 Nordic Semiconductor
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+# AuracastSub port: the nRF54L has one core, so there is no network-core image (ipc_radio).
+# The nRF5340 original set NRF_DEFAULT_IPC_RADIO here.
+
+config PARTITION_MANAGER
+	default n
+
+source "share/sysbuild/Kconfig"

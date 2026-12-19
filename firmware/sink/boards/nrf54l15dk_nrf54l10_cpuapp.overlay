@@ -1,0 +1,79 @@
+/*
+ * AuracastSub: nRF54L15 DK running as an nRF54L10, wired like the rev A board (hw/auracast_sub.py,
+ * DESIGN.md "Other pins"):
+ *   I2S to the PCM5102A: BCK P1.11, LRCK P1.12, DIN P1.08 (no MCK: the PCM5102A's SCK pin is tied
+ *   low, so it makes its own clock from BCK);
+ *   PCM5102A XSMT (soft mute) P1.10, which is LED1 on the DK, so the DK shows the mute state;
+ *   status LED P1.09 = "synced" (the board's one white LED).
+ * P1.08 and P1.09 are the DK's buttons 1 and 2, so those buttons are removed here (Nordic's button
+ * handler takes every child of the buttons node, enabled or not). Buttons 0 and 3 stay.
+ * DK-only extras: LED0 (P2.09) = connection status, LED2 (P2.07) = app running.
+ *
+ * Copyright (c) 2024 Nordic Semiconductor ASA
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ */
+
+/ {
+	aliases {
+		/delete-property/ sw1;
+		/delete-property/ sw2;
+	};
+
+	zephyr,user {
+		xsmt-gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>;
+	};
+
+	audioleds: audioleds {
+		compatible = "gpio-leds";
+		status = "okay";
+
+		led_conn_status: led_conn_status {
+			gpios = <&gpio2 9 GPIO_ACTIVE_HIGH>;
+			label = "DK LED 0";
+		};
+
+		led_sync_status: led_sync_status {
+			gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
+			label = "Status LED (rev A pin)";
+		};
+
+		led_app_status: led_app_status {
+			gpios = <&gpio2 7 GPIO_ACTIVE_HIGH>;
+			label = "DK LED 2";
+		};
+	};
+};
+
+/delete-node/ &button1;
+/delete-node/ &button2;
+
+&pinctrl {
+	i2s20_default: i2s20_default {
+		group1 {
+			psels = <NRF_PSEL(I2S_SCK_M, 1, 11)>,
+				<NRF_PSEL(I2S_LRCK_M, 1, 12)>,
+				<NRF_PSEL(I2S_SDOUT, 1, 8)>;
+		};
+	};
+
+	i2s20_sleep: i2s20_sleep {
+		group1 {
+			psels = <NRF_PSEL(I2S_SCK_M, 1, 11)>,
+				<NRF_PSEL(I2S_LRCK_M, 1, 12)>,
+				<NRF_PSEL(I2S_SDOUT, 1, 8)>;
+			low-power-enable;
+		};
+	};
+};
+
+/* AuracastSub watchdog (src/modules/sub_watchdog.c); the board's watchdog0 alias points here */
+&wdt31 {
+	status = "okay";
+};
+
+&i2s20 {
+	status = "okay";
+	pinctrl-0 = <&i2s20_default>;
+	pinctrl-1 = <&i2s20_sleep>;
+	pinctrl-names = "default", "sleep";
+};

@@ -1,0 +1,10 @@
+# Signing keys never go into git
+firmware/keys/
+*.pem
+# build and tool leftovers
+build/
+__pycache__/
+*.pyc
+*.kicad_prl
+*-backups/
+fp-info-cache

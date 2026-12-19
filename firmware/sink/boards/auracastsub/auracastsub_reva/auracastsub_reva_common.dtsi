@@ -1,0 +1,137 @@
+/*
+ * AuracastSub rev A, common to the nRF54L10 and nRF54L15 builds.
+ * Hardware: hw/auracast_sub.py (final pin map 2026-11-26; audio out as PWM + LM358 since 2026-11-27,
+ * the PCM5102A DAC is gone) and DESIGN.md "Reference circuit"
+ * (Nordic's circuit configuration 1 for QFN48: DC/DC with 4.7 uH, 32 MHz crystal with the chip's internal
+ * load capacitors; the 32.768 kHz crystal is not fitted since routed v4, see &lfxo below).
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include "auracastsub_reva-pinctrl.dtsi"
+
+/ {
+	chosen {
+		/* No UART on the board: logs and shell over SWD (RTT) on J2 */
+		zephyr,flash-controller = &rram_controller;
+		zephyr,flash = &cpuapp_rram;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,sram = &cpuapp_sram;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* D1, white, P2.00 (pin 11) through R8 220 ohm, high = on */
+		led0: led_0 {
+			gpios = <&gpio2 0 GPIO_ACTIVE_HIGH>;
+			label = "Status LED";
+		};
+	};
+
+	aliases {
+		led0 = &led0;
+		mcuboot-led0 = &led0;
+		watchdog0 = &wdt31;
+	};
+};
+
+&cpuapp_sram {
+	status = "okay";
+};
+
+/* Internal load capacitors. The value is the capacitor on EACH pin (CINT), not the crystal's CL:
+ * CL = (CINT + Cpcb1)(CINT + Cpcb2) / (2 CINT + Cpcb1 + Cpcb2), so CINT is about 2 CL minus the
+ * board stray. Rev A's crystals are the ones in Nordic's config 1 reference BOM (32 MHz
+ * X201632MKB4SI C718072, CL 8 pF; 32.768 kHz SC-20S C97603, CL 9 pF), and Nordic's nRF54L15 DK
+ * sets 15000 / 17000 for that pair, so the same here. (A first version had 8000 / 9000, the CL
+ * values; the board session caught it, 2026-11-26.) Not measured: check the 32 MHz offset on the
+ * first boards.
+ */
+/* The 32.768 kHz crystal (Y2) is NOT fitted since 2026-11-26 (Extended parts cut, DESIGN.md): the 32 kHz
+ * clock is synthesized from the 32 MHz crystal (CONFIG_CLOCK_CONTROL_NRF_K32SRC_SYNTH in the defconfig).
+ * The dongle never sleeps, so the HFXO runs all the time anyway. Y2's pads stay; to fit it again, set
+ * this node back to "okay" with load-capacitance-femtofarad = <17000> and drop the SYNTH line.
+ */
+&lfxo {
+	status = "disabled";
+};
+
+&hfxo {
+	load-capacitors = "internal";
+	load-capacitance-femtofarad = <15000>;
+};
+
+&regulators {
+	status = "okay";
+};
+
+/* DC/DC on: L1 4.7 uH between DCC and DECD */
+&vregmain {
+	status = "okay";
+	regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
+};
+
+&grtc {
+	owned-channels = <0 1 2 3 4 5 6 7 8 9 10 11>;
+	/* Channels 7-11 reserved for Zero Latency IRQs, 3-4 for FLPR */
+	child-owned-channels = <3 4 7 8 9 10 11>;
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&gpiote20 {
+	status = "okay";
+};
+
+&gpiote30 {
+	status = "okay";
+};
+
+&radio {
+	status = "okay";
+};
+
+&temp {
+	status = "okay";
+};
+
+&clock {
+	status = "okay";
+};
+
+/* Firmware watchdog (src/modules/sub_watchdog.c) */
+&wdt31 {
+	status = "okay";
+};
+
+/* Audio out (2026-11-27): PWM20, PWM_A = OUT0 on P1.06, PWM_B = OUT1 on P1.07, driven directly by
+ * src/modules/audio_pwm.c (CONFIG_AURACASTSUB_PWM_OUT, default on for this board; Zephyr's PWM
+ * driver stays off). 16 MHz, up-down counter, COUNTERTOP 126 = 63,492 Hz; two EasyDMA sequence
+ * buffers of 64 periods in the Individual load mode. BD modulation: A has duty d, B duty 1 - d,
+ * centre-aligned in the same period, so silence is A = B = 50 % and the carrier and the 3.3 V
+ * rail's ripple cancel in the difference amplifier (out = 0.68 (A - B) + 2.45 V, 1.6 kHz). Mute is
+ * a few-ms ramp to that silence (CONFIG_AURACASTSUB_PWM_RAMP_MS); the PWM never stops. The 48 kHz
+ * audio is low-passed at 300 Hz, resampled to the PWM rate by linear interpolation and noise-shaped
+ * (2nd order); drift compensation sets the resampler ratio (audio_clock_set() = ratio in ppm) and
+ * the PWM's SEQSTARTED events time the blocks (GRTC capture over DPPI). The signal is held within
+ * 0.9 of full scale (the LM358's swing). Details: sink/PORT.md "PWM out (rev A)".
+ * No mute pin: P1.05 (the PCM5102A's XSMT) and P1.08 (I2S SCK) are not connected any more.
+ */
+&pwm20 {
+	status = "okay";
+	pinctrl-0 = <&pwm20_default>;
+	pinctrl-names = "default";
+};
+
+/* Not used yet: VIN sense on P1.04/AIN0 (100k over 47k from the 6 V input, 10 nF). */

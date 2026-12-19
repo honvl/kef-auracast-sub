@@ -1,0 +1,39 @@
+# AuracastSub rev A: the KC62 Exp-port dongle (hw/auracast_sub.py, 2026-11-26).
+# Built for the nRF54L10; the nRF54L15 is pin-for-pin the same QFN48 and drops onto the same board.
+board:
+  name: auracastsub_reva
+  full_name: AuracastSub rev A
+  socs:
+    - name: nrf54l10
+    - name: nrf54l15
+runners:
+  run_once:
+    '--recover':
+      - runners:
+          - nrfjprog
+          - nrfutil
+        run: first
+        groups:
+          - boards:
+              - auracastsub_reva/nrf54l10/cpuapp
+              - auracastsub_reva/nrf54l15/cpuapp
+    '--erase':
+      - runners:
+          - nrfjprog
+          - jlink
+          - nrfutil
+        run: first
+        groups:
+          - boards:
+              - auracastsub_reva/nrf54l10/cpuapp
+              - auracastsub_reva/nrf54l15/cpuapp
+    '--reset':
+      - runners:
+          - nrfjprog
+          - jlink
+          - nrfutil
+        run: last
+        groups:
+          - boards:
+              - auracastsub_reva/nrf54l10/cpuapp
+              - auracastsub_reva/nrf54l15/cpuapp

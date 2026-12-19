@@ -1,0 +1,424 @@
+#
+# Copyright (c) 2022 Nordic Semiconductor ASA
+#
+# SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+#
+
+rsource "Kconfig.defaults"
+
+menu "Modules"
+
+config BUTTON_DEBOUNCE_MS
+	int "Button debounce time in ms"
+	default 50
+
+config AURACASTSUB_WATCHDOG
+	bool "AuracastSub: hardware watchdog"
+	default y
+	select WATCHDOG
+	select HWINFO
+	help
+	  The `watchdog0` watchdog resets the chip if a lowest-priority thread has not fed it within
+	  AURACASTSUB_WATCHDOG_TIMEOUT_MS, i.e. if higher-priority work hogs the CPU or the system
+	  hangs (including the debug build's error loop). Paused while a debugger halts the CPU.
+	  At start-up the reset cause is logged. DESIGN.md decision 4 ("Watchdog on").
+
+config AURACASTSUB_WATCHDOG_TIMEOUT_MS
+	int "AuracastSub: watchdog timeout (ms)"
+	depends on AURACASTSUB_WATCHDOG
+	default 4000
+
+config AURACASTSUB_WATCHDOG_FEED_MS
+	int "AuracastSub: watchdog feed interval (ms)"
+	depends on AURACASTSUB_WATCHDOG
+	default 1000
+
+config AURACASTSUB_PWM_OUT
+	bool "AuracastSub: audio out as PWM (rev A) instead of I2S"
+	default y if BOARD_AURACASTSUB_REVA
+	depends on SOC_SERIES_NRF54L
+	depends on $(dt_nodelabel_enabled,pwm20)
+	select NRFX_GPPI
+	help
+	  Rev A has no DAC: the sub's signal is two PWM pins (pwm20: PWM_A = OUT0, PWM_B = OUT1) into
+	  RC filters and an LM358 difference amplifier. src/modules/audio_pwm.c replaces audio_i2s.c
+	  behind the same API; pwm_dsp.c resamples 48 kHz to the 63,492 Hz PWM rate (the ratio is the
+	  drift compensation's "audio clock"), low-passes at 300 Hz, noise-shapes to the PWM's levels
+	  and BD-modulates (A = d, B = 1 - d), so silence is two identical waveforms. Mute is a ramp to
+	  that silence. Default on for auracastsub_reva, off elsewhere (the DK keeps I2S and a
+	  PCM5102A). See PORT.md "PWM out".
+
+config AURACASTSUB_PWM_RAMP_MS
+	int "AuracastSub: PWM mute and underrun fade (ms)"
+	depends on AURACASTSUB_PWM_OUT
+	range 1 20
+	default 5
+	help
+	  Length of the smoothstep ramp between silence and full level: mute, unmute, stop, and the
+	  fade-out of the last samples (played backwards) when the datapath has no block.
+
+config AURACASTSUB_RESET
+	bool "AuracastSub: reset by quick power-ups"
+	default y
+	depends on SETTINGS
+	select HWINFO
+	help
+	  The no-button reset (src/modules/sub_reset.c): AURACASTSUB_RESET_POWER_UPS power-ups in a
+	  row, each but the last shorter than AURACASTSUB_RESET_WINDOW_S, forget the saved broadcast
+	  and all Bluetooth pairings. Only real power-ups count (not watchdog, software, pin or
+	  debugger resets).
+
+config AURACASTSUB_RESET_POWER_UPS
+	int "AuracastSub: quick power-ups for a reset"
+	depends on AURACASTSUB_RESET
+	range 2 10
+	default 3
+
+config AURACASTSUB_RESET_WINDOW_S
+	int "AuracastSub: seconds of uptime that clear the power-up count"
+	depends on AURACASTSUB_RESET
+	default 10
+
+config AURACASTSUB_DELAY_MIN_US
+	int "AuracastSub: minimum delay, in microseconds"
+	range -10000 40000
+	default 2500
+	help
+	  Every frame is played this long after its timestamp, plus the delay trim; the
+	  broadcast's presentation delay is not used (audio_datapath.c). Negative is before the
+	  timestamp: the timestamp is the end of the BIG event, after the last repeat, and the
+	  first copy of a frame comes about 10 ms before it. The frame is passed to the decoder
+	  AURACASTSUB_DECODE_MARGIN_US before it is played, with the channels that have come.
+	  2500 with a margin of 8000 puts that 5.5 ms before the timestamp: measured on rev C
+	  with the LG TV (2026-12-18), the second copy of both channels is in by then.
+
+config AURACASTSUB_DECODE_MARGIN_US
+	int "AuracastSub: time from the reorder stage to the output, in microseconds"
+	range 3000 15000
+	default 8000
+	help
+	  A frame is passed to the decoder at the latest this long before it is played
+	  (le_audio_rx.c): the decode time plus the 3.3 ms by which a frame must be in the
+	  output FIFO before it is played. Measured on rev C, 2026-12-18, LG TV at 24 kHz:
+	  longest decode of a frame 5.0 ms (two channels and the conversion to 48 kHz). With
+	  7000 the output ran dry and the delay crept up by 0.5 ms steps until it held. Not
+	  measured on a 48 kHz broadcast. sub_dly_diag on the board shows how much is used.
+
+config AURACASTSUB_DELAY_TRIM_MS
+	int "AuracastSub: delay trim at power-up, in ms"
+	range 0 45
+	default 0
+	help
+	  Delay added on top of AURACASTSUB_DELAY_MIN_US, for a setup where the minimum plays
+	  too early. The sum is kept within AUDIO_MAX_PRES_DLY_US. With AURACASTSUB_CFG a value
+	  written over Bluetooth replaces this one.
+
+config AURACASTSUB_DELAY_AUTO_MAX_MS
+	int "AuracastSub: most delay the dongle adds by itself, in ms"
+	range 0 10
+	default 6
+	depends on AURACASTSUB_CFG
+	help
+	  When frames keep going out with no audio from either channel because a source's last
+	  repeats come too late for the minimum delay (0.33 % of the frames in 30 s), the
+	  dongle adds what they need, up to this, and keeps it in flash
+	  for the saved broadcast (le_audio_rx.c "dly_auto"). It goes back to 0 by itself when
+	  it has not been needed for 10 minutes. 0 switches this off. A frame's
+	  last repeat ends just before its timestamp and the frame is passed on
+	  AURACASTSUB_DECODE_MARGIN_US before it is played, so with the defaults 6 ms reaches
+	  a packet that comes at its timestamp.
+
+config AURACASTSUB_FALLBACK_WAIT_S
+	int "AuracastSub: seconds without the saved broadcast before another known one is taken"
+	default 20
+	range 0 600
+	help
+	  A scan that has not heard the saved broadcast for this long joins one of the last four
+	  broadcasts that played before, if it hears one (bt_mgmt_scan_for_broadcast.c "known").
+	  Never one that has not played before. 0 switches this off: the dongle then waits for
+	  the saved broadcast only.
+
+config AURACASTSUB_HEALTH
+	bool "AuracastSub: the dongle looks after itself"
+	default y
+	depends on REBOOT
+	help
+	  Every 10 s src/modules/sub_health.c checks that the dongle either plays or is on its
+	  way to a broadcast. Nothing under way for 20 s, or a stream that brings no frames
+	  for 20 s: leave and scan again. Output running dry for a minute while the packets
+	  arrive: restart the chip, as a power cycle would.
+
+config AURACASTSUB_ADV_UNDIRECTED
+	bool "AuracastSub: never advertise directed to a bonded phone"
+	default y
+	depends on BT_PERIPHERAL
+	help
+	  Nordic's code advertises directed, at high duty, to a bonded phone. After that phone
+	  disconnects the dongle stayed in it and the broadcast suffered until a restart
+	  (bt_mgmt_adv.c, 2026-12-18). With this the dongle always advertises undirected.
+
+config AURACASTSUB_CFG
+	bool "AuracastSub: delay trim over Bluetooth"
+	default y
+	depends on SETTINGS && BT_PERIPHERAL
+	help
+	  A GATT service with one characteristic (src/modules/sub_cfg.c): the delay trim as one
+	  byte in ms (0 to 45), readable and writable from any phone app that shows raw
+	  characteristics (nRF Connect). The value is kept in flash (settings key "subcfg/trim")
+	  and cleared by the quick-power-ups reset.
+
+# AuracastSub port: on the nRF54L the sync timer is the GRTC (audio_sync_timer.c), no RTC
+config AUDIO_SYNC_TIMER_USES_RTC
+	bool
+	default y if !SOC_SERIES_NRF54L
+	select NRFX_RTC
+
+config USBD_PID
+	hex
+	default 0x530A
+
+config USBD_VID
+	hex
+	default 0x1915
+
+config USBD_PRODUCT
+	string
+	default "nRF5340 USB Audio"
+
+config USBD_MANUFACTURER
+	string
+	default "Nordic Semiconductor AS"
+
+config USBD_SELF_POWERED
+	bool "USB device Self-powered attribute"
+	default y
+	help
+	  Set the Self-powered attribute in the configuration.
+
+config USBD_MAX_POWER
+	int
+	default 50 if USBD_SELF_POWERED
+	default 250 # if !USBD_SELF_POWERED
+	help
+	  The maximum power consumption of the USB device in units of 2 mA
+	  (i.e., the value 50 represents 100 mA, the value 250 represents 500 mA).
+
+config USBD_REMOTE_WAKEUP
+	bool "USB device Remote Wakeup attribute"
+	help
+	  Set the Remote Wakeup attribute in the configuration.
+
+#----------------------------------------------------------------------------#
+menuconfig NRF5340_AUDIO_POWER_MEASUREMENT
+	bool "Power measurement"
+	help
+	  Include the power measurement driver for the nRF5340 Audio DK
+
+if NRF5340_AUDIO_POWER_MEASUREMENT
+
+config POWER_MEAS_INTERVAL_MS
+	int "Power measurement interval in milliseconds"
+	default 8500
+	help
+	  Power measurement runs continuously, this option just establishes the
+	  results polling period. Note that this value needs to be >= the configured
+	  sampling interval on the current sensor. When below, repeated measurements
+	  will be observed.
+
+config POWER_MEAS_START_ON_BOOT
+	bool "Start power measurements for all rails on boot"
+	help
+	  This option will automatically start and periodically print
+	  the voltage, current consumption, and power usage for the
+	  following rails: VBAT, VDD1_CODEC, VDD2_CODEC, and VDD2_NRF
+
+endif # NRF_AUDIO_POWER_MEASUREMENT
+
+#----------------------------------------------------------------------------#
+menu "I2S"
+
+config I2S_LRCK_FREQ_HZ
+	int
+	default AUDIO_SAMPLE_RATE_HZ
+	help
+	 The sample rate of I2S. For now this is tied directly to
+	 AUDIO_SAMPLE_RATE_HZ
+	 Note that this setting is only valid in I2S master mode.
+
+config I2S_CH_NUM
+	int
+	default 2
+	help
+	 The I2S driver itself supports both mono and stereo.
+	 Parts of the implementation are configured for only stereo.
+
+endmenu # I2S
+
+#----------------------------------------------------------------------------#
+menu "Log levels"
+
+module = MODULE_AUDIO_USB
+module-str = module-audio-usb
+source "subsys/logging/Kconfig.template.log_config"
+
+module = MODULE_BUTTON_HANDLER
+module-str = module-button-handler
+source "subsys/logging/Kconfig.template.log_config"
+
+module = MODULE_HW_CODEC
+module-str = module-hw-codec
+source "subsys/logging/Kconfig.template.log_config"
+
+module = MODULE_LED
+module-str = module-led
+source "subsys/logging/Kconfig.template.log_config"
+
+module = MODULE_POWER
+module-str = module-power
+source "subsys/logging/Kconfig.template.log_config"
+
+module = MODULE_NRF5340_AUDIO_DK
+module-str = module-nrf5340-audio_dk
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu # Log levels
+
+#----------------------------------------------------------------------------#
+menu "Thread priorities"
+
+config POWER_MEAS_THREAD_PRIO
+	int "Priority for power measurement thread"
+	default 6
+	help
+	  This is a preemptible thread.
+
+config BUTTON_PUBLISH_THREAD_PRIO
+	int "Priority for button publish thread"
+	default 5
+	help
+	  This is a preemptible thread.
+	  This thread will publish button events to zbus.
+
+config VOLUME_MSG_SUB_THREAD_PRIO
+	int "Priority for volume message subscribe thread"
+	default 5
+	help
+	  This is a preemptible thread.
+	  This thread will subscribe to volume events from zbus.
+
+endmenu # Thread priorities
+
+#----------------------------------------------------------------------------#
+menu "Stack sizes"
+
+config POWER_MEAS_STACK_SIZE
+	int "Stack size for power measurement thread"
+	default 1152
+
+config BUTTON_PUBLISH_STACK_SIZE
+	int "Stack size for button publish thread"
+	default 450
+
+config VOLUME_MSG_SUB_STACK_SIZE
+	int "Stack size for volume message subscribe thread"
+	default 768
+
+endmenu # Stack sizes
+
+#----------------------------------------------------------------------------#
+menu "Zbus"
+
+config VOLUME_MSG_SUB_QUEUE_SIZE
+	int "Queue size for volume message subscriber"
+	default 4
+
+endmenu # Zbus
+
+#----------------------------------------------------------------------------#
+config NRF_AUDIO_SD_CARD_MODULE
+	bool "Audio SD Card Module"
+	help
+	  Include the audio SD card module to support streaming audio files from an SD card.
+
+if NRF_AUDIO_SD_CARD_MODULE
+
+module = MODULE_SD_CARD
+module-str = module-sd-card
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # NRF_AUDIO_SD_CARD_MODULE
+
+config NRF_AUDIO_SD_CARD_LC3_FILE
+	bool "SD card LC3 file support"
+	depends on NRF_AUDIO_SD_CARD_MODULE
+	default n
+	help
+	  Include support for reading and parsing LC3 files from an SD card.
+
+if NRF_AUDIO_SD_CARD_LC3_FILE
+
+module = MODULE_SD_CARD_LC3_FILE
+module-str = module-sd-card-lc3-file
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # NRF_AUDIO_SD_CARD_LC3_FILE
+
+menuconfig SD_CARD_PLAYBACK
+	bool "Enable playback from SD card"
+	depends on NRF_AUDIO_SD_CARD_MODULE
+	select EXPERIMENTAL
+	default n
+	select RING_BUFFER
+
+if SD_CARD_PLAYBACK
+
+config SD_CARD_PLAYBACK_STACK_SIZE
+	int "Stack size for the SD card playback thread"
+	default 4096
+
+config SD_CARD_PLAYBACK_RING_BUF_SIZE
+	int "Size of the ring buffer for the SD card playback module"
+	default 960
+
+config SD_CARD_PLAYBACK_THREAD_PRIO
+	int "Priority for the SD card playback thread"
+	default 7
+
+
+module = MODULE_SD_CARD_PLAYBACK
+module-str = module-sd-card-playback
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # SD_CARD_PLAYBACK
+
+menuconfig NRF_AUDIO_SD_CARD_LC3_STREAMER
+	bool "Audio SD Card LC3 Streamer"
+	depends on NRF_AUDIO_SD_CARD_LC3_FILE
+	select EXPERIMENTAL
+
+if NRF_AUDIO_SD_CARD_LC3_STREAMER
+
+config SD_CARD_LC3_STREAMER_STACK_SIZE
+	int "Stack size for the SD card LC3 streamer thread"
+	default 1500
+
+config SD_CARD_LC3_STREAMER_THREAD_PRIO
+	int "Priority for the SD card LC3 streamer thread"
+	default 4
+
+config SD_CARD_LC3_STREAMER_MAX_NUM_STREAMS
+	int "Maximum number of concurrent LC3 streams"
+	default 5
+	range 0 255
+
+config SD_CARD_LC3_STREAMER_MAX_FRAME_SIZE
+	int "Maximum frame size for LC3 streams"
+	default 251
+
+module = MODULE_SD_CARD_LC3_STREAMER
+module-str = module-sd-card-lc3-streamer
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # NRF_AUDIO_SD_CARD_LC3_STREAMER
+
+endmenu # Modules

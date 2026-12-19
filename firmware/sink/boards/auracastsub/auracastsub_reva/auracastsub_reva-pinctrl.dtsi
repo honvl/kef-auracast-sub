@@ -1,0 +1,21 @@
+/*
+ * AuracastSub rev A pins (hw/auracast_sub.py, audio out as PWM since 2026-11-27).
+ * PWM20 (PERI power domain, the same domain as port P1, as the nRF54L15 DK's own pwm20 on P1.10):
+ *   OUT0 = PWM_A, P1.06 (QFN pin 7) -> R9 4.7k / C33 10n -> LM358 difference amplifier, + input
+ *   OUT1 = PWM_B, P1.07 (QFN pin 8) -> R10 4.7k / C34 10n -> LM358 difference amplifier, - input
+ * Standard drive (S0S1, also the SoC default, set explicitly): slower edges put less noise into the
+ * receiver, and the raw PWM runs about 6 mm on B.Cu near the RF area before its RC (Nordic's advice
+ * for GPIOs toggling near the radio; board check by the antenna session, 2026-11-27).
+ * P1.05 (the old DAC XSMT) and P1.08 (the old I2S SCK) are no longer connected.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+&pinctrl {
+	pwm20_default: pwm20_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 6)>,
+				<NRF_PSEL(PWM_OUT1, 1, 7)>;
+			nordic,drive-mode = <NRF_DRIVE_S0S1>;
+		};
+	};
+};
