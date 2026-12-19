@@ -37,9 +37,9 @@ KEF fastens its own receiver to its subs in two ways, and the board and case hav
 | Subwoofer | How the receiver is held | State |
 |---|---|---|
 | KEF KC62 | **Two screws** (M3, 21.7 mm apart) into a raised mount around the port | Developed and listened to on this sub. |
-| KEF KF92, KC92 | **Two screws**, the same pattern, per KEF's drawings | Not tried. Clears the knobs below the port on paper. |
-| KEF Kube MIE | **Two screws**, the same pattern, on what looks like a flat panel: print the two spacer rings in [`case/c14/`](case/c14) and use longer M3 screws | Not tried. |
-| KEF Kube 8b / 10b / 12b | **One corner screw**: take out the amp panel's top corner screw beside the port and put a longer screw of the same kind through the receiver's third hole into that hole (KEF's kit has an M4 x 42 tapping screw for its thicker receiver; this one needs a shorter one, and a 2.5 mm spacer under the hole) | Not tried. Hole position scaled from KEF's drawings. |
+| KEF KF92, KC92 | **Two screws**, the same pattern, per KEF's drawings, which do not show whether the mount is raised (as on the KC62) or flat (then add the spacer rings) | Not tried. Clears the knobs below the port on paper. |
+| KEF Kube MIE | **Two screws**, the same pattern, on a flat panel: add the two spacer rings in [`case/c14/`](case/c14) under the case and use longer M3 screws | Not tried. |
+| KEF Kube 8b / 10b / 12b | **One corner screw**: take out the amp panel's top corner screw beside the port and put a longer screw of the same kind through the receiver's third hole into that hole (KEF's kit has an M4 x 42 tapping screw for its thicker receiver; this one needs a shorter one, about 7 mm longer than the panel's own; the case has a standoff under that hole) | Not tried. Hole position scaled from KEF's drawings. |
 
 Whether the subs other than the KC62 use the same pins on the port has not been checked on a sub.
 
