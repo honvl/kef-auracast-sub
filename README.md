@@ -20,9 +20,10 @@ are used here only to say what the receiver fits. Auracast is a trademark of the
 - **Joins by itself.** At the first power-up it listens for 3 s and joins the strongest open (unencrypted)
   broadcast, then remembers it by name. When that source is switched off and on again, the dongle finds it
   again. If the saved broadcast is gone, it falls back to one it has played before, never to an unknown one.
-- **In time with the speakers.** Each audio frame is played 2.5 ms after its timestamp instead of at the
-  source's announced delay (40 ms on the TV it was developed with), and the delay adjusts itself when a
-  source's packets come late. A setting adds 0 to 45 ms if the sub should play later.
+- **In sync with the TV.** A standard receiver waits for the delay the source announces (40 ms on the TV this
+  was developed with), which made the sub late against the soundbar. This firmware plays each audio frame
+  2.5 ms after its timestamp instead, and raises the delay by itself when a source's packets come late. A
+  setting adds 0 to 45 ms if the sub should play later.
 - **Mono sum for the sub.** Left and right are mixed; if only one channel's packet arrives, that one is
   played, so a lost packet rarely costs any audio.
 - **Looks after itself.** Lost broadcasts are searched for again, the play timing is checked on every frame,
