@@ -324,13 +324,15 @@ RELEASE=1 BOARD=auracastsub_reva/nrf54l10/cpuapp sh firmware/build.sh sink
 
   The update service added about 13 KB of flash and 18 KB of RAM. If features outgrow the slot:
   drop CSIP (not needed for one dongle), trim logging further, or fit the nRF54L15 (bigger slots).
-- **Signing key: our own since 2026-11-26** (ED25519), passed in by `build.sh`; it is not in this
-  repository (README, "Build": make your own). Checked: `imgtool verify` accepts the release image
+- **Signing key: our own since 2026-11-26** (ED25519), passed in by `build.sh`; published in this
+  repository since 2026-12-19 (`firmware/keys/`, README "Build"), so that anyone's build installs
+  on a sold unit. Checked: `imgtool verify` accepts the release image
   with it and rejects it with MCUboot's default key, and the MCUboot binary carries our public
   key, not the default one.
 - **Before shipping:**
   - Who may update: SMP over Bluetooth needs no pairing as built. MCUboot only boots images signed
-    with our key, but anyone nearby could still upload or reset. Consider requiring an encrypted,
+    with our key, which is public since 2026-12-19, so anyone nearby with this repository can
+    update a unit, upload or reset. Consider requiring an encrypted,
     bonded link for SMP.
   - The delay trim (section "Delay") can also be written by anyone nearby without pairing.
 - **Not tested:** an update end to end (upload, swap, confirm), and how a swap behaves with the

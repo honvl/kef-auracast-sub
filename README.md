@@ -29,7 +29,8 @@ are used here only to say what the receiver fits. Auracast is a trademark of the
 - **Looks after itself.** Lost broadcasts are searched for again, the play timing is checked on every frame,
   and a watchdog and a health check restart the firmware if anything stays stuck.
 - **Encrypted broadcasts** with a password (broadcast code), set once from a phone.
-- **Firmware updates over Bluetooth** (MCUmgr), signed.
+- **Firmware updates over Bluetooth** (MCUmgr). The signing key is in this repository, so a build of your own
+  installs on a sold unit too.
 
 ## What fits
 
@@ -114,19 +115,19 @@ Auracast broadcasts in range and what they carry on its USB serial port.
 Needs the nRF Connect SDK **v3.4.2** and `nrfutil` with its toolchain manager.
 
 ```sh
-# once: a signing key of your own (never commit it; .gitignore keeps firmware/keys/ out)
-mkdir firmware/keys
-python <sdk>/bootloader/mcuboot/scripts/imgtool.py keygen -t ed25519 -k firmware/keys/mcuboot_ed25519.pem
-
 NCS_ROOT=/path/to/ncs RELEASE=1 BOARD=auracastsub_reva/nrf54l10/cpuapp sh firmware/build.sh sink
 ```
 
 The release build is MCUboot plus the application (about 449 KB of a 456 KB slot). Flash
-`mcuboot/zephyr/zephyr.hex` and `sink/zephyr/zephyr.signed.hex` over SWD.
+`mcuboot/zephyr/zephyr.hex` and `sink/zephyr/zephyr.signed.hex` over SWD, or send `dfu_application.zip`
+to a running unit over Bluetooth (nRF Connect on a phone: connect, accept the pairing request, DFU).
 
-**Units sold on Tindie only accept Bluetooth updates signed with the maker's key, which is not in this
-repository.** Your own build goes onto such a unit over SWD (J2), together with your own MCUboot; after
-that it takes your updates.
+**The key that signs updates is in this repository, on purpose** (`firmware/keys/`). Units sold on Tindie
+accept updates signed with it, so what you build from here installs on them over Bluetooth. The other side
+of that: anyone near a unit who has this repository can update it, because the update service needs no
+pairing. To close that on your own unit, make a key of your own
+(`imgtool.py keygen -t ed25519 -k your.pem`), build with `KEY=your.pem` and flash both files over SWD (J2);
+after that it takes only your updates.
 
 ### Flash
 
@@ -149,9 +150,12 @@ sub. `setup_pi.sh` builds OpenOCD on the Pi (the nRF54L flash driver is only in 
 - Five revision C boards built; two in use. Listened to on a KC62 beside a soundbar on the same TV.
 - Not tested for FCC or CE, and not qualified with the Bluetooth SIG. It is a hobby board for people who
   know what that means.
-- The settings service and the update service accept connections from any phone nearby. Updates must be
-  signed, and the password needs pairing, but the delay and the choice of broadcast do not.
-- Not tried: an update over Bluetooth from start to finish.
+- The settings service and the update service accept connections from any phone nearby. The password
+  needs pairing; the delay, the choice of broadcast and a firmware update do not (the update key is
+  public, see "Build").
+- An update over Bluetooth has been run from start to finish (nRF Connect on a Pixel 7, about a minute).
+  With the firmware as it is in this repository, an update also wipes the dongle's saved settings and
+  its pairing with the phone (Nordic's "erase storage" command, on by default); the fix is not here yet.
 
 ## Licences
 

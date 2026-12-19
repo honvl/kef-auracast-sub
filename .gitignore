@@ -1,6 +1,6 @@
-# Signing keys never go into git
-firmware/keys/
+# The dongle's update-signing key is in git on purpose (firmware/keys/README.md). No other key is.
 *.pem
+!firmware/keys/mcuboot_ed25519.pem
 # build and tool leftovers
 build/
 __pycache__/

@@ -7,7 +7,8 @@
 #       release settings through sysbuild: MCUboot + the app with updates over Bluetooth.
 #       For SWD flash both mcuboot/zephyr/zephyr.hex and sink/zephyr/zephyr.signed.hex;
 #       dfu_application.zip = the update package for a phone.
-#       Needs a signing key: KEY=path/to/key.pem, default firmware/keys/mcuboot_ed25519.pem (README, "Build").
+#       Signed with firmware/keys/mcuboot_ed25519.pem, the key the sold units accept (README, "Build");
+#       KEY=path/to/key.pem for a key of your own.
 # (The board is still called auracastsub_reva; revision C has the same pins.)
 # Settings (environment):
 #   NCS_ROOT   where the SDK is installed, with the SDK itself in $NCS_ROOT/v3.4.2   (default F:/ncs)
@@ -34,7 +35,7 @@ OUT=${BUILD_ROOT:-$NCS_ROOT/build}/$DIR
 if [ ! -f "$OUT/build.ninja" ]; then
   if [ -n "$RELEASE" ]; then
     KEY=${KEY:-$HERE/keys/mcuboot_ed25519.pem}
-    [ -f "$KEY" ] || { echo "no signing key at $KEY (README, \"Build\": make one with imgtool keygen)"; exit 2; }
+    [ -f "$KEY" ] || { echo "no signing key at $KEY (README, \"Build\")"; exit 2; }
     # sysbuild: MCUboot (sysbuild_release.conf) + the app on prj_release.conf
     "$N" toolchain-manager launch --ncs-version "$NCS" --chdir "$NCS_ROOT/$NCS" -- \
       cmake -GNinja -B "$OUT" -S "$ZEPHYR_BASE/share/sysbuild" -DAPP_DIR="$HERE/$NAME" \
