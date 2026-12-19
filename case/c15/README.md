@@ -34,7 +34,7 @@ Open the project at 100% scale with both outer faces down. Bambu Studio P1S, 0.4
 ## Mounting
 
 - **KC92, Kube MIE:** both subs come with two cross-head screws sitting in the port's holes (KEF's product photos, heads about 6 mm across). Take those out first. Their length is not known and their heads are not countersunk, so the case gets its own two M3 x 12 countersunk screws. The stack under the head's top is 6.6 mm, which leaves 5.4 mm in the panel. The depth of the thread in these panels is not known.
-- **Kube 8b / 10b / 12b:** KEF's long tapping screw through the corner hole, in place of the amp panel's corner screw. Leave the two M3 holes open.
+- **Kube 8b / 10b / 12b:** take out the amp panel's top corner screw next to the port and fasten the case through its corner hole with an M4 x 20 pan-head tapping screw (not tried; the thread of KEF's panel screw is not known). Do not use the M4 x 42 screw from KEF's receiver kit: it is made for KEF's 27 mm tall receiver, and through this 5.3 mm case about 37 mm of it would go into the sub instead of 15 mm. Leave the two M3 holes open.
 
 Assembly is C14's: start all six pads together and do not use the screws to pull the case shut.
 

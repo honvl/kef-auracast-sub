@@ -45,7 +45,7 @@ the panel, 4.4 mm if it sits 1.5 mm down as on the KC62. KEF's own receiver has 
 | KEF KC62 | **Raised mount**, two M3 screw holes 21.7 mm apart | Developed and listened to on this sub. |
 | KEF KF92 | Two screws; KEF packs the same pair as for the KC62. Raised or flat not checked | Not tried. Clears the knobs below the port on paper. |
 | KEF KC92, Kube MIE | **Flat**: two screw holes and the socket straight in the panel (KEF's product photos) | Not tried. Take out the two screws that sit in the port's holes, then use the flat-back case in [`case/c15/`](case/c15) with M3 x 12 screws. Pin reach as above. |
-| KEF Kube 8b / 10b / 12b | **Flat**, no screw holes at the port; KEF uses one long screw in place of the amp panel's top corner screw | Not tried. The board and both cases have the third hole for that screw (position scaled from KEF's drawings); use the flat-back case. Pin reach as above. |
+| KEF Kube 8b / 10b / 12b | **Flat**, no screw holes at the port; KEF uses one long screw in place of the amp panel's top corner screw | Not tried. The board and both cases have the third hole for that screw (position scaled from KEF's drawings); use the flat-back case in `case/c15/` with an M4 x 20 pan-head tapping screw, not KEF's 42 mm one. Pin reach as above. |
 
 The board cannot sit closer to a flat panel than this without the plug's body risking a flush socket, and the
 tallest part under the board is 1.75 mm.
