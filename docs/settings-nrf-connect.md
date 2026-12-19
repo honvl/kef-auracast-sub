@@ -13,8 +13,10 @@ tried on Android (nRF Connect 4.29); the iOS app has the same functions under sl
 
 ## Connect
 
-1. Stand near the sub with the sub switched on. The receiver's signal for phones is weak on purpose.
-2. Open nRF Connect, go to **Scanner** and scan. Tap **Connect** next to **AuracastSub**.
+1. Stand near the sub with the sub switched on. With firmware from before 0.1.0 the receiver's signal for
+   phones is much weaker: hold the phone right next to it.
+2. Open nRF Connect, go to **Scanner** and scan. Tap **Connect** next to **AuracastSub**. Android then
+   asks whether to pair: accept within half a minute, otherwise the connection drops.
 3. In the list of services open the one whose number starts with **`5ab70001`** (nRF Connect calls it
    "Unknown Service"). It holds three values, each with a short description:
 

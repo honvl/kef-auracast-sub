@@ -28,6 +28,8 @@ are used here only to say what the receiver fits. Auracast is a trademark of the
   played, so a lost packet rarely costs any audio.
 - **Looks after itself.** Lost broadcasts are searched for again, the play timing is checked on every frame,
   and a watchdog and a health check restart the firmware if anything stays stuck.
+- **Status light.** On while a broadcast plays, fading slowly up and down while the dongle has power but
+  nothing to play, blinking after a reset until something plays.
 - **Encrypted broadcasts** with a password (broadcast code), set once from a phone.
 - **Firmware updates over Bluetooth** (MCUmgr). The signing key is in this repository, so a build of your own
   installs on a sold unit too.
@@ -145,6 +147,24 @@ Leave V unconnected and power the board through J1 (5 to 6 V on pin 4, ground on
 sub. `setup_pi.sh` builds OpenOCD on the Pi (the nRF54L flash driver is only in its main branch),
 `flash.sh` programs a hex file, `rtt.sh` shows the debug build's log.
 
+### Update over Bluetooth
+
+The update file for each version is on the [Releases](https://github.com/honvl/kef-auracast-sub/releases)
+page (`auracastsub-<version>-update.zip`; from your own build it is `dfu_application.zip`).
+
+1. Put the file on an Android phone and open nRF Connect for Mobile, close to the sub.
+2. Scan, connect to **AuracastSub**, and accept Android's pairing request within half a minute (otherwise
+   the connection drops).
+3. Tap the **DFU** button at the top, choose the file, choose **Test and Confirm**.
+4. The upload takes about a minute. The dongle then restarts into the new firmware, the phone reconnects
+   and confirms it. Sound stops for a few seconds around the restart.
+
+If the phone does not get to confirm (it was carried away, say), the dongle goes back to the old firmware
+at its next power-up; run the update again. Settings and the pairing are kept from version 0.1.0 on. A
+dongle on firmware from before 0.1.0 loses them once, during that first update: pair again when Android
+asks, and set the password again if you use one. Nordic's nRF Connect Device Manager app (Android and
+iPhone) uses the same update method; it has not been tried here, and neither has an iPhone.
+
 ## State of the project
 
 - Five revision C boards built; two in use. Listened to on a KC62 beside a soundbar on the same TV.
@@ -153,9 +173,11 @@ sub. `setup_pi.sh` builds OpenOCD on the Pi (the nRF54L flash driver is only in 
 - The settings service and the update service accept connections from any phone nearby. The password
   needs pairing; the delay, the choice of broadcast and a firmware update do not (the update key is
   public, see "Build").
-- An update over Bluetooth has been run from start to finish (nRF Connect on a Pixel 7, about a minute).
-  With the firmware as it is in this repository, an update also wipes the dongle's saved settings and
-  its pairing with the phone (Nordic's "erase storage" command, on by default); the fix is not here yet.
+- An update over Bluetooth has been run from start to finish (nRF Connect on a Pixel 7, about a minute),
+  on one board. Not tried: an iPhone, an interrupted upload, whether the sub keeps playing during the
+  upload.
+- The phone side transmits at 0 dBm since version 0.1.0; reach was measured only with the phone next to
+  the sub.
 
 ## Licences
 

@@ -148,6 +148,16 @@ config AURACASTSUB_HEALTH
 	  for 20 s: leave and scan again. Output running dry for a minute while the packets
 	  arrive: restart the chip, as a power cycle would.
 
+config AURACASTSUB_LED_BREATHE
+	bool "AuracastSub: the status LED breathes while no broadcast plays"
+	default y if BOARD_AURACASTSUB_REVA
+	help
+	  The status LED is on while a broadcast plays. With this option it fades up and down
+	  (4 s a cycle) the rest of the time instead of staying off, so a powered dongle never
+	  looks dead. Done in src/modules/led.c with two kernel timers switching the pin 200
+	  times a second: rev A's LED is on port 2, which the chip's PWM cannot drive. The blink
+	  after the three-power-up reset still takes over until a broadcast plays.
+
 config AURACASTSUB_ADV_UNDIRECTED
 	bool "AuracastSub: never advertise directed to a bonded phone"
 	default y

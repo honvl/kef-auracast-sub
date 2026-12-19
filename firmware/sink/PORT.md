@@ -98,12 +98,12 @@ BOARD=auracastsub_reva/nrf54l10/cpuapp sh firmware/build.sh sink   # output buil
 |---|---|
 | Audio out (2026-11-27) | PWM20: PWM_A = OUT0 on P1.06 (pin 7), PWM_B = OUT1 on P1.07 (pin 8), each into 4.7k + 10 nF and the LM358 difference amplifier. Standard drive: set explicitly in the pinctrl (`nordic,drive-mode = <NRF_DRIVE_S0S1>`, which is also the SoC default), so the edges stay slow near the radio (Nordic's advice for toggling GPIOs; the raw PWM runs about 6 mm on B.Cu near the RF area before its RC). Section "PWM out (rev A)". |
 | Free pins | P1.05 (the old DAC XSMT) and P1.08 (the old I2S SCK): not connected any more |
-| Status LED | D1 white, P2.00 (pin 11) through R8 220 ohm, high = on: `led0`, and the app's `led_sync_status` (on while locked) |
+| Status LED | D1 white, P2.00 (pin 11) through R8 220 ohm, high = on: `led0`, and the app's `led_sync_status` (on while locked; since 2026-12-18 it fades up and down while nothing plays, `CONFIG_AURACASTSUB_LED_BREATHE`, section "Breathing LED") |
 | Watchdog | wdt31 (`watchdog0`) |
 | Crystals | 32 MHz X201632MKB4SI (CL 8 pF); the 32.768 kHz SC-20S (CL 9 pF) is **not fitted since routed v4 (2026-11-26)**: `&lfxo` is disabled and `CONFIG_CLOCK_CONTROL_NRF_K32SRC_SYNTH=y` makes the 32 kHz clock from the 32 MHz crystal. Both were Nordic's config 1 reference parts. Internal load caps 15000 / 17000 fF: the setting is the capacitor on each pin (about 2 CL minus stray), as on Nordic's DK. A first version set the CL values (8000 / 9000), which would have run both crystals fast; the board session caught it. Not measured. |
 | Power | DC/DC on (L1 4.7 uH), Nordic's QFN48 circuit configuration 1 |
 | Debug | SWD on J2 (five locking holes, no part: push a loose 1x5 header in; `fw/pi_swd/`); no UART, so logs and the shell go over RTT |
-| TX power | `CONFIG_BT_CTLR_TX_PWR_MINUS_8=y` in `boards/auracastsub_reva_nrf54l1*_cpuapp.conf` (2026-11-26): rev A's matching network runs on fee-free near values with the 0.3 pF harmonic trim empty, so it transmits low; it only transmits to a phone acting as broadcast assistant |
+| TX power | `CONFIG_BT_CTLR_TX_PWR_0=y` in `boards/auracastsub_reva_nrf54l1*_cpuapp.conf` since 2026-12-19: 0 dBm, Nordic's default. It was `..._MINUS_8` from 2026-11-26 ("rev A's matching network runs on fee-free near values with the 0.3 pF harmonic trim empty, so it transmits low"); at -8 dBm a phone had to be right next to the sub to see the dongle (section "Update over Bluetooth, 0 dBm, version 0.1.0"). It transmits only to a phone |
 | Buttons | none |
 | Not used yet | VIN sense P1.04/AIN0 (100k over 47k from 6 V, 10 nF) |
 
@@ -311,10 +311,11 @@ RELEASE=1 BOARD=auracastsub_reva/nrf54l10/cpuapp sh firmware/build.sh sink
   a second passed on, 1 of 60,006 SDUs lost, 0 late, 0 queue overruns, PWM late 0. A phone (nRF
   Connect) sees the advertising: "AuracastSub", extended, UUIDs 0xFE58 0x184F 0x1850, at -92 dBm
   where it sees the TV's broadcast at -73 dBm (transmit power is -8 dBm, section "Rev A board").
-  Not tested: an update over Bluetooth, a phone connecting.
-- **Fits, but not by much** (app now 448.8 KB, 98.7 % of the slot, 5.6 KB free, with the
+  Not tested then: an update over Bluetooth, a phone connecting (both done since: 2026-12-18 and
+  2026-12-19, sections below).
+- **Fits, but not by much** (app now 449.3 KB, 98.8 % of the slot, 5.3 KB free, with the
   minimum delay, the broadcast list and password and the self-adjusting delay, 2026-12-18; the
-  list and password cost 1.9 KB, the self-adjusting delay 0.5 KB, the self-recovery 0.8 KB, the fallback to a known broadcast 0.9 KB; `build/sink-auracastsub_reva_nrf54l10-release` still holds the build before
+  list and password cost 1.9 KB, the self-adjusting delay 0.5 KB, the self-recovery 0.8 KB, the fallback to a known broadcast 0.9 KB, the breathing LED 0.7 KB; `build/sink-auracastsub_reva_nrf54l10-release` still holds the build before
   both, the current one is in `...-release-mindelay`):
 
   | Release with updates | App (slot 454.5 KB) | App RAM | MCUboot (62 KB) |
@@ -474,7 +475,10 @@ early.
   in use.
 - A write mutes the output for about half a second while the timing locks to the new value, and
   the value is stored. The three-power-up reset puts it back to the firmware's value.
-- The dongle advertises once a second at -8 dBm, so connect from near the sub.
+- The dongle advertises once a second, at 0 dBm since 2026-12-19 (at -8 dBm before, a phone had to
+  be right next to the sub).
+- Android asks to pair on every first connection, because the dongle asks for an encrypted link.
+  Accept within 30 s or the link drops (both sides give up on the pairing).
 
 **Tested from a phone (2026-12-18).** Pixel 7 (Android 17, build CP3A.261005.002.A1), driven over
 adb, against a second rev C board on the Pi (this build, no broadcast in range, so no audio).
@@ -748,6 +752,68 @@ boards that have firmware now run it.
   provoked while listening.
 - The Pi was switched off for the swap: `/tmp` on it is empty after a power-up. Copy back
   `pi_swd/auracastsub_reva.cfg`, the hex and the snap file from the shared notes folder.
+
+### Breathing LED (2026-12-18)
+
+The status LED used to be off whenever no broadcast played, so a powered dongle looked dead.
+
+| LED | Meaning |
+|---|---|
+| Fades up and down, 4 s a cycle | Powered, nothing playing (searching, or the source is off) |
+| On | Playing |
+| Blinks once a second | After the three-power-up reset, until something plays |
+| Off | No power |
+
+- Rev A's LED is on P2.00. The nRF54L's PWM20-22 reach port 1 only and port 2 has no GPIOTE, so the
+  fade is made in software (`src/modules/led.c`): two kernel timers at 200 Hz, a square law over a
+  triangle, 0.3 % at the dimmest. Pulses under 256 us are made with a busy wait inside one
+  interrupt, because the timer edges come up to about 95 us late while the radio scans.
+- Measured through the debugger (the LED pin sampled, duty per 200 ms over two cycles): rises and
+  falls as intended; while playing the LED is steady and playing is not disturbed (60 s: 7 lost of
+  12,006 packets, no relock, no underruns). The fade has not been judged by eye, and the blink after
+  a reset was not tried together with it.
+
+### Update over Bluetooth, 0 dBm, version 0.1.0 (2026-12-19)
+
+One board on the sub, an Android phone (Pixel 7) lying next to it, nRF Connect's DFU button with the
+build's `dfu_application.zip`.
+
+- **Transmit power 0 dBm** (-8 dBm since 2026-11-26). At -8 dBm the phone had to be right next to
+  the dongle to see it. The aim is use from a few feet, not the maximum (+7 dBm on this package).
+  The phone's reading of the dongle from its place by the sub: -80 dBm on the -8 dBm build (one
+  reading), -68 to -71 dBm on 0 dBm (five readings; 8 dB expected, the phone may have been moved).
+  The old reason for -8, "no harmonic filter worth the name", does not hold by a model of the
+  matching network (2nd harmonic -30 dB against Nordic's -22, 3rd -50 against -44): modelled, not
+  measured.
+- **First update** ("Test and Confirm", to the 0 dBm build): 447,228 B in 67 s (6.7 kB/s), the
+  dongle was back on the air in the new image 9 s after its restart. Two things then went wrong:
+  - The dongle had forgotten everything: pairing, password, saved broadcasts. Nordic's update
+    option (`CONFIG_NCS_SAMPLE_MCUMGR_BT_OTA_DFU`) switches on MCUmgr's "erase storage" command
+    by default (`CONFIG_MCUMGR_GRP_ZBASIC_STORAGE_ERASE`), which flattens the whole settings
+    partition, and the phone app's update procedure asks for it. The app's log has no line for
+    the command; this is concluded from: the wipe came with each of the app's two procedures,
+    the second being only confirm and restart with no image swap; command number 3 is missing
+    from that log with a 0.46 s gap in its place; and the wipe stopped once the command was
+    taken out of the firmware.
+  - The phone could not confirm the new image. After the restart the dongle refused the phone's
+    stored key (Android: `HCI_ERR_KEY_MISSING`), Android put up a pairing request, nobody
+    answered it, and the link dropped after 30 s, every time. The image stayed "test, not
+    confirmed" and would have gone back to the old one at the next power-up. Paired again from
+    the phone and confirmed with the app's "Confirm only".
+- **Fix:** `CONFIG_MCUMGR_GRP_ZBASIC=n` in `prj_release.conf` (168 B smaller). Checked on the
+  same board: a password saved, then the app's confirm and restart: the stored key was accepted
+  after the restart (no pairing request) and the password was still there.
+- **Complete update on the fixed firmware** ("Test and Confirm", to the versioned build):
+  447,060 B in 60 s (7.5 kB/s), restart, the phone reconnected with its stored key 8 s after the
+  link dropped and confirmed by itself. The dongle then reported slot 0 version 0.1.0 active and
+  confirmed, slot 1 the previous image; password still saved.
+- **Version:** `CONFIG_MCUBOOT_IMGTOOL_SIGN_VERSION="0.1.0+0"` (every build before showed
+  0.0.0). A label only: the bootloader does not refuse an older version.
+- An update from any build before 0.1.0 still wipes the settings once, because the erase is done
+  by the firmware being replaced.
+- Not checked: whether the sub keeps playing during the upload; an upload that is interrupted;
+  an iPhone; Nordic's Device Manager app. Open: the update service needs no pairing and the
+  signing key is public (`firmware/keys/`), so anyone in range can update or restart a dongle.
 
 ## Pins and the other firmware
 
