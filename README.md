@@ -32,14 +32,18 @@ are used here only to say what the receiver fits. Auracast is a trademark of the
 
 ## What fits
 
-KEF fastens its own receiver to its subs in two ways, and the board and case have the holes for both.
+The case in [`case/c14/`](case/c14) is shaped around the KC62's raised mount: the mount enters the back of the case
+by 1.5 mm, and the board's pins start level with the top of the mount. KEF's own receivers have one pin length
+and seat on whatever surface holds the screw holes, raised or flat.
 
-| Subwoofer | How the receiver is held | State |
+| Subwoofer | Port | State |
 |---|---|---|
-| KEF KC62 | **Two screws** (M3, 21.7 mm apart) into a raised mount around the port | Developed and listened to on this sub. |
-| KEF KF92, KC92 | **Two screws**, the same pattern, per KEF's drawings, which do not show whether the mount is raised (as on the KC62) or flat (then add the spacer rings) | Not tried. Clears the knobs below the port on paper. |
-| KEF Kube MIE | **Two screws**, the same pattern, on a flat panel: add the two spacer rings in [`case/c14/`](case/c14) under the case and use longer M3 screws | Not tried. |
-| KEF Kube 8b / 10b / 12b | **One corner screw**: take out the amp panel's top corner screw beside the port and put a longer screw of the same kind through the receiver's third hole into that hole (KEF's kit has an M4 x 42 tapping screw for its thicker receiver; this one needs a shorter one, about 7 mm longer than the panel's own; the case has a standoff under that hole) | Not tried. Hole position scaled from KEF's drawings. |
+| KEF KC62 | **Raised mount**, two M3 screw holes 21.7 mm apart | Developed and listened to on this sub. About 4.5 mm of pin in the socket. |
+| KEF KF92 | Two screws; KEF packs the same pair as for the KC62. Raised or flat not checked | Not tried. Clears the knobs below the port on paper. |
+| KEF KC92, Kube MIE | **Flat**: two screw holes and the socket straight in the panel (KEF's product photos) | **Not with this case.** On a flat panel it stands 1.6 mm further out, so the pins reach that much less and may not make contact. The spacer rings in `case/c14/` fill the gap under the screws; they do not bring the pins closer. |
+| KEF Kube 8b / 10b / 12b | **Flat**, no screw holes at the port; KEF uses one long screw in place of the amp panel's top corner screw | **Not with this case**, for the same reason. The board and case have the third hole for it (position scaled from KEF's drawings). |
+
+A flat-panel version needs the board closer to the panel or a header with longer pins. Neither is made.
 
 Whether the subs other than the KC62 use the same pins on the port has not been checked on a sub.
 
