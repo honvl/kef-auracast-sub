@@ -7,8 +7,8 @@ TV with Auracast built in, or an Auracast transmitter on any other source. No ca
 ![Case top, board, case underside](images/auracastsub-hero.jpg)
 
 This repository has everything needed to build one: the board (KiCad, with the files as sent to the
-fab), the firmware (Nordic nRF Connect SDK) and the 3D-printed case. Assembled and flashed units are sold on
-Tindie.
+fab), the firmware (Nordic nRF Connect SDK) and the 3D-printed case. Assembled and flashed units are sold
+[on Tindie](https://www.tindie.com/products/littlethings/auracastsub-auracast-receiver-for-kef-subwoofers/).
 
 Not made by, endorsed by or affiliated with KEF. KEF, KC62, KF92, KC92, Kube and KW1 are KEF's trademarks and
 are used here only to say what the receiver fits. Auracast is a trademark of the Bluetooth SIG.
